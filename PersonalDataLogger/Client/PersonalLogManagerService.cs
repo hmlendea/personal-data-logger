@@ -20,8 +20,12 @@ namespace PersonalDataLogger.Client
         ILogger logger,
         INuciApiClient apiClient) : IPersonalLogManagerService
     {
+        private static string InvalidLogsResponseMessage =>
+            "The Personal Log Manager returned an invalid logs response.";
         private static string PersonalLogRejectionMessage =>
             "The Personal Log Manager rejected the personal log.";
+        private static string PersonalLogsQueryRejectionMessage =>
+            "The Personal Log Manager rejected the personal logs query.";
         private static string RomaniaTimeZoneId => "Europe/Bucharest";
         private static string WindowsRomaniaTimeZoneId => "GTB Standard Time";
 
@@ -50,6 +54,89 @@ namespace PersonalDataLogger.Client
                 "RO",
                 template,
                 data);
+        }
+
+        public async Task<IEnumerable<string>> GetPersonalLogs(
+            string template,
+            int count)
+        {
+            IEnumerable<LogInfo> logInfos =
+            [
+                new(MyLogInfoKey.Template, template),
+                new(MyLogInfoKey.Count, count)
+            ];
+
+            logger.Info(
+                MyOperation.GetPersonalLogs,
+                OperationStatus.Started,
+                logInfos);
+
+            NuciApiRequestAuthorisationInfo authorisationInfo = new()
+            {
+                BearerToken = settings.ApiKey,
+                ClientId = settings.ClientId,
+                HmacSharedSecretKey = settings.HmacSharedSecretKey
+            };
+
+            NuciApiResponse response;
+
+            try
+            {
+                response =
+                    await apiClient.SendRequestAsync<GetPersonalLogsRequest, GetPersonalLogsResponse>(
+                        HttpMethod.Get,
+                        new GetPersonalLogsRequest
+                        {
+                            Template = template,
+                            Count = count
+                        },
+                        authorisationInfo,
+                        "/PersonalLog");
+
+                if (response is not null)
+                {
+                    logInfos = logInfos.Append(new(MyLogInfoKey.ResponseCode, response.Code));
+                }
+            }
+            catch (Exception exception)
+            {
+                string errorMessage = "Error while retrieving the personal logs from the Personal Log Manager.";
+
+                logger.Error(
+                    MyOperation.GetPersonalLogs,
+                    OperationStatus.Failure,
+                    errorMessage,
+                    exception,
+                    logInfos);
+
+                throw new HttpRequestException(errorMessage, exception);
+            }
+
+            if (response is null || !response.IsSuccessful)
+            {
+                HttpRequestException exception = new(PersonalLogsQueryRejectionMessage);
+
+                logger.Error(
+                    MyOperation.GetPersonalLogs,
+                    OperationStatus.Failure,
+                    PersonalLogsQueryRejectionMessage,
+                    exception,
+                    logInfos);
+
+                throw exception;
+            }
+
+            if (response is not GetPersonalLogsResponse logsResponse)
+            {
+                throw new HttpRequestException(InvalidLogsResponseMessage);
+            }
+
+            logger.Info(
+                MyOperation.GetPersonalLogs,
+                OperationStatus.Success,
+                logInfos);
+
+            return logsResponse.Logs;
         }
 
         public async Task SendPersonalLogToManager(

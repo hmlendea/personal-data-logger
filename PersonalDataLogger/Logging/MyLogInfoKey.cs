@@ -12,6 +12,7 @@ namespace PersonalDataLogger.Logging
 
         public static LogInfoKey AccountCount => new MyLogInfoKey(nameof(AccountCount));
         public static LogInfoKey Amount => new MyLogInfoKey(nameof(Amount));
+        public static LogInfoKey Count => new MyLogInfoKey(nameof(Count));
         public static LogInfoKey Data => new MyLogInfoKey(nameof(Data));
         public static LogInfoKey Date => new MyLogInfoKey(nameof(Date));
         public static LogInfoKey EnabledAccountCount => new MyLogInfoKey(nameof(EnabledAccountCount));
@@ -19,6 +20,7 @@ namespace PersonalDataLogger.Logging
         public static LogInfoKey MaxAge => new MyLogInfoKey(nameof(MaxAge));
         public static LogInfoKey Password => new MyLogInfoKey(nameof(Password));
         public static LogInfoKey Port => new MyLogInfoKey(nameof(Port));
+        public static LogInfoKey Repository => new MyLogInfoKey(nameof(Repository));
         public static LogInfoKey ResponseCode => new MyLogInfoKey(nameof(ResponseCode));
         public static LogInfoKey Server => new MyLogInfoKey(nameof(Server));
         public static LogInfoKey Subject => new MyLogInfoKey(nameof(Subject));

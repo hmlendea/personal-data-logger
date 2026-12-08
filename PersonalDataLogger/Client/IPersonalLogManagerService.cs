@@ -6,6 +6,10 @@ namespace PersonalDataLogger.Client
 {
     public interface IPersonalLogManagerService
     {
+        Task<IEnumerable<string>> GetPersonalLogs(
+            string template,
+            int count);
+
         Task SendPersonalLogToManager(
             DateTimeOffset timestamp,
             string template);

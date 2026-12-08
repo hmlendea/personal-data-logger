@@ -36,6 +36,7 @@ Personal Data Logger is a .NET 10 background service that polls an IMAP inbox, p
 - Keeps a persistent checkpoint based on IMAP UID to prevent duplicate processing
 - Applies maximum email age filtering
 - Retrieves Profi Bot Server account balances at configured local times
+- Logs GitHub releases for every owned repository at configured local times, skipping releases that are already logged
 - Processes email events from multiple platforms (AliExpress, Discord, Gandi, Google, PayPal, Profi), including English and Romanian Google security-alert subjects
 - Detects and handles Opsgenie on-call rotation notifications
 - Converts timestamps to Romanian time (`Europe/Bucharest`) before sending to the API
@@ -50,6 +51,7 @@ dotnet run --project PersonalDataLogger/PersonalDataLogger.csproj
 
 - Transient IMAP connection failures are retried indefinitely at a configurable interval (`imapSettings.retryDelayMinutes`, minimum one minute). Authentication failures are not retried; checkpoint persistence failures are logged and the worker continues.
 - Events sent to the Personal Log Manager API are not queued locally or retried after an HTTP failure.
+- GitHub release logging assumes that all releases newer than the newest logged release are already logged, so it processes each repository from the latest release towards the oldest and stops at the first release that is already logged.
 
 ## 🖥️ System Requirements
 
@@ -86,6 +88,7 @@ Sensitive configuration must be supplied through environment-specific configurat
 - API keys and HMAC secrets for `personalLogManagerSettings`
 - IMAP server credentials
 - Profi Bot Server API keys and HMAC secrets
+- The GitHub access token configured in `gitHubSettings`
 
 Configuration example:
 
@@ -121,6 +124,10 @@ Configuration example:
     "userApiKey": "<user-api-key>",
     "username": "hori"
   },
+  "gitHubSettings": {
+    "apiKey": "<github-token>",
+    "scheduledHours": "07:00"
+  },
   "nuciLoggerSettings": {
     "minimumLevel": "Debug",
     "logFilePath": "logfile.log",
@@ -130,6 +137,8 @@ Configuration example:
 ```
 
 `profiBotServerSettings.scheduledHours` accepts one or more comma-separated times in `HH:mm` format. Each configured time runs once per day in the server's local time zone.
+
+`gitHubSettings.scheduledHours` accepts the same format. When `gitHubSettings.apiKey` is configured, the service retrieves every repository owned by the authenticated account, reads each repository's releases from the latest towards the oldest, and logs every release that is not already logged in the Personal Log Manager. Draft and unpublished releases are ignored.
 
 ## 🗂️ Project Structure
 
@@ -147,7 +156,7 @@ The repository contains a .NET solution with separate application and unit-test 
 | Directory | Purpose |
 |-----------|---------|
 | `PersonalDataLogger/Service/` | Email polling, timed log execution, and email processors |
-| `PersonalDataLogger/Client/` | API client services and Profi account management |
+| `PersonalDataLogger/Client/` | API client services, including the Personal Log Manager, Profi Bot Server, and GitHub integrations |
 | `PersonalDataLogger/Configuration/` | Configuration model classes |
 | `PersonalDataLogger/Logging/` | Logging operation and key definitions |
 

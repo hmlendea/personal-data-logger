@@ -19,6 +19,7 @@ This is the traceability audit for the current repository. It records both direc
 | Timed-log scheduling | `Program.Main` when Profi configured | `TimedLogWorker.WatchTimedLogs`, `WatchTimedLog` | `ITimedLog`, `ProfiBotServerSettings` | Conditional `CreateIOC` registration | No worker tests | Documented; orchestration gap |
 | Profi balance event | Timed-log scheduler | `ProfiBalanceTimedLog.GetNextExecution`, `Execute` | `ProfiAccount`, settings, event dictionary | Conditional `CreateIOC` registration | `ProfiBalanceTimedLogTests` | Unit covered |
 | Profi account retrieval and sum | `ProfiBalanceTimedLog.Execute` | `ProfiAccountsService.GetEnabledAccountsBalance` | Request/response/account DTOs | Conditional `CreateIOC` registration | `ProfiAccountsServiceTests`, `GetProfiAccountsRequestTests` | Unit covered; live boundary gap |
+| GitHub release logging | `Program.Main` when GitHub configured | `GitHubReleasesTimedLog.Execute`, `GitHubService.GetRepositories`, `GitHubService.GetReleases` | `GitHubSettings`, GitHub DTOs, `GetPersonalLogsRequest`, `GetPersonalLogsResponse` | Conditional `CreateIOC` registration | `GitHubReleasesTimedLogTests`, `GitHubServiceTests`, `PersonalLogManagerServiceTests` | Unit covered; live GitHub boundary gap |
 | Configuration binding | `Program.CreateIOC` | `ConfigurationBuilder`, `config.Bind` | `appsettings.json`, settings POCOs | Composition root | None | Documented; validation gap |
 | Logging and operations | All workers/clients | `MyOperation`, `MyLogInfoKey`, injected `ILogger` calls | `NuciLoggerSettings` | `Program.CreateIOC` | Indirect only | Documented; no direct tests |
 | CI, release, and security | GitHub workflows | `dotnet.yml`, `github-release.yml`, `security.yml` | Project files and external build helper | GitHub Actions | CI build/test; release asset publication; dependency and CodeQL scanning | Documented |
@@ -30,6 +31,7 @@ This is the traceability audit for the current repository. It records both direc
 | UID checkpoint recovery and routing | `EmailWorker.ProcessAvailableEmails`, `LoadCheckpoint`, `SaveCheckpoint` | None | Branches, persistence, and sender routing are untested as a process |
 | Next daily 06:30 execution | `ProfiBalanceTimedLog.GetNextExecution` | `ProfiBalanceTimedLogTests` | Time-zone/DST integration behaviour is not tested against a real clock |
 | Enabled-account sum | `ProfiAccountsService.CalculateEnabledAccountsBalance` | `ProfiAccountsServiceTests` | No live response-contract test |
+| GitHub release deduplication | `GitHubReleasesTimedLog.Execute`, `GetLoggedReleases`, `LogRepositoryReleases` | `GitHubReleasesTimedLogTests` | No live GitHub-to-query integration test |
 | Platform parsing/template mapping | Each `*Processor.ProcessEmail` | Matching `*ProcessorTests` | No complete email-to-API integration test |
 
 ## Inverse Audit
@@ -47,7 +49,8 @@ All substantial production areas are indexed in [code-map.md](code-map.md). The 
 
 - No integration or end-to-end test project exists.
 - No direct tests cover `Program`, `EmailProcessor`, or `TimedLogWorker`. `EmailWorker` tests cover connection retries, the configured retry delay, UID retention across failed fetches, logout fault tolerance, and lifecycle, but not successful dispatch or checkpoint persistence.
-- No automated check validates configuration binding, required secrets, or conditional Profi registration.
+- The GitHub release flow is covered by unit tests only; the live GitHub API and the log-query parsing against real Personal Log Manager sentences are not verified.
+- No automated check validates configuration binding, required secrets, or conditional timed-log registration.
 - External API failure, retry absence, checkpoint file permissions, and IMAP UID reset behaviour are not covered by end-to-end tests.
 
 These are documented limitations, not claims of complete coverage.

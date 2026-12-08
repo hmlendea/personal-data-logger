@@ -64,6 +64,23 @@ The client converts timestamps to `Europe/Bucharest`, sends the standard event r
 
 The timed log executes at the next local 06:30, obtains accounts, sums enabled-account balances, formats a `BotsTotalBalanceMeasurement` event in invariant culture, and sends it through the common log client.
 
+## GitHub Release Logging
+
+| Responsibility | Location | Symbol or detail |
+| --- | --- | --- |
+| Conditional entry point | [Program.cs](../PersonalDataLogger/Program.cs) | `CreateIOC` registers the timed log when `GitHubSettings.IsConfigured`; `Main` starts `ITimedLogWorker` when the Profi or GitHub integration is configured |
+| Scheduler | [TimedLogWorker.cs](../PersonalDataLogger/Service/TimedLogWorker.cs) | `WatchTimedLogs`, `WatchTimedLog` |
+| Scheduling base | [ScheduledTimedLog.cs](../PersonalDataLogger/Service/ScheduledTimedLog.cs) | `GetNextExecution`, `GetScheduledHours` |
+| Principal implementation | [GitHubReleasesTimedLog.cs](../PersonalDataLogger/Service/GitHubReleasesTimedLog.cs) | `Execute`, `LogRepositoryReleases`, `LogRelease`, `GetLoggedReleases` |
+| GitHub client | [GitHubService.cs](../PersonalDataLogger/Client/GitHubService.cs) | `GetRepositories`, `GetReleases`, pagination and bearer authentication |
+| Data models | [GitHubRepository.cs](../PersonalDataLogger/Client/GitHubRepository.cs), [GitHubOwner.cs](../PersonalDataLogger/Client/GitHubOwner.cs), [GitHubRelease.cs](../PersonalDataLogger/Client/GitHubRelease.cs) | Repository, owner, and release DTOs |
+| Logged-release query | [GetPersonalLogsRequest.cs](../PersonalDataLogger/Client/GetPersonalLogsRequest.cs), [GetPersonalLogsResponse.cs](../PersonalDataLogger/Client/GetPersonalLogsResponse.cs), [PersonalLogManagerService.cs](../PersonalDataLogger/Client/PersonalLogManagerService.cs) | `GetPersonalLogs` retrieves the rendered `GitRelease` sentences |
+| Configuration | [GitHubSettings.cs](../PersonalDataLogger/Configuration/GitHubSettings.cs), [appsettings.json](../PersonalDataLogger/appsettings.json) | Access token, scheduled hours, and the `IsConfigured` predicate |
+| Tests | [GitHubServiceTests.cs](../PersonalDataLogger.UnitTests/Client/GitHubServiceTests.cs), [GitHubReleasesTimedLogTests.cs](../PersonalDataLogger.UnitTests/Service/GitHubReleasesTimedLogTests.cs), [PersonalLogManagerServiceTests.cs](../PersonalDataLogger.UnitTests/Client/PersonalLogManagerServiceTests.cs) | Pagination, authentication, ordering, deduplication, drafting, and per-repository resilience |
+| Integration/e2e | None | Live GitHub and Personal Log Manager boundaries are not automated |
+
+The timed log lists every repository owned by the authenticated account, reads the already-logged `GitRelease` sentences once, and then reads each repository's releases from the latest towards the oldest. A release is logged through the common client with `platform`, `discriminator`, `repository`, and `version` data, and the repository scan stops at the first release that is already logged. Draft releases and releases without a publication timestamp are skipped, and a repository whose releases cannot be retrieved is skipped without stopping the others.
+
 ## Configuration, Logging, and Composition
 
 | Capability | Implementation and configuration | Tests |
@@ -104,6 +121,16 @@ The timed log executes at the next local 06:30, obtains accounts, sums enabled-a
 - **Output:** decimal sum of accounts where `IsEnabled` is true.
 - **Implementation:** [ProfiAccountsService.cs](../PersonalDataLogger/Client/ProfiAccountsService.cs), `CalculateEnabledAccountsBalance` and `GetEnabledAccountsBalance`.
 - **Tests:** [ProfiAccountsServiceTests.cs](../PersonalDataLogger.UnitTests/Client/ProfiAccountsServiceTests.cs), `ProfiAccountsServiceTests`.
+
+### GitHub Release Deduplication
+
+- **Purpose:** log each GitHub release exactly once without double logging.
+- **Inputs:** the authenticated account's repositories, each repository's releases ordered newest first, and the already-logged `GitRelease` sentences.
+- **Procedure:** parse each logged sentence into a repository and version pair; for every repository, read releases from the latest towards the oldest; log each release that is not in the logged set; stop the repository at the first release that is already logged.
+- **Branches and edge cases:** draft releases and releases without a publication timestamp are skipped; a repository without owner information is skipped; a repository whose releases cannot be retrieved is logged as a failure and skipped; repositories without logged releases are processed in full.
+- **Invariant:** assumes no gaps in the logged history, so a release older than an already-logged release is never logged even if it is missing.
+- **Implementation:** [GitHubReleasesTimedLog.cs](../PersonalDataLogger/Service/GitHubReleasesTimedLog.cs), `Execute`, `LogRepositoryReleases`, `GetLoggedReleases`.
+- **Tests:** [GitHubReleasesTimedLogTests.cs](../PersonalDataLogger.UnitTests/Service/GitHubReleasesTimedLogTests.cs), `GitHubReleasesTimedLogTests`.
 
 ## Traceability Gaps
 

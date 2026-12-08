@@ -49,6 +49,8 @@ Each processor receives `AvailableEmail`, recognises platform-specific subject/b
 
 The client converts timestamps to `Europe/Bucharest`, sends the standard event request, and logs the operation. Failed external calls are handled at the client boundary and are not queued for retry.
 
+When `personalLogManagerSettings.isDryRun` is enabled, `SendPersonalLogToManager` logs the payload to the console and returns without sending the write request, while `GetPersonalLogs` still queries the manager so that already-logged events are still detected.
+
 ## Profi Account Balance Timed Log
 
 | Responsibility | Location | Symbol or detail |

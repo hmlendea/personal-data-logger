@@ -20,6 +20,8 @@ namespace PersonalDataLogger.Client
         ILogger logger,
         INuciApiClient apiClient) : IPersonalLogManagerService
     {
+        private static string DryRunMessage =>
+            "Dry run enabled. The request to the Personal Log Manager was not sent.";
         private static string InvalidLogsResponseMessage =>
             "The Personal Log Manager returned an invalid logs response.";
         private static string PersonalLogRejectionMessage =>
@@ -166,6 +168,17 @@ namespace PersonalDataLogger.Client
                 MyOperation.StoreLog,
                 OperationStatus.Started,
                 logInfos);
+
+            if (settings.IsDryRun)
+            {
+                logger.Info(
+                    MyOperation.StoreLog,
+                    OperationStatus.Success,
+                    DryRunMessage,
+                    logInfos);
+
+                return;
+            }
 
             NuciApiRequestAuthorisationInfo authorisationInfo = new()
             {

@@ -267,6 +267,64 @@ namespace PersonalDataLogger.UnitTests.Client
         }
 
         [Test]
+        public async Task GivenDryRunEnabled_WhenSendingPersonalLog_ThenNoRequestIsSentAndThePayloadIsLogged()
+        {
+            settings.IsDryRun = true;
+            Dictionary<string, string> data = new()
+            {
+                ["platform"] = "GitHub",
+                ["repository"] = "personal-data-logger",
+                ["version"] = "v1.2.3"
+            };
+
+            await service.SendPersonalLogToManager(DateTimeOffset.Now, "GitRelease", data);
+
+            mockApiClient.Verify(
+                client => client.SendRequestAsync<StoreLogRequest, NuciApiSuccessResponse>(
+                    It.IsAny<HttpMethod>(),
+                    It.IsAny<StoreLogRequest>(),
+                    It.IsAny<NuciApiRequestAuthorisationInfo>(),
+                    It.IsAny<string>()),
+                Times.Never);
+            mockLogger.Verify(
+                logger => logger.Info(
+                    It.IsAny<Operation>(),
+                    It.IsAny<OperationStatus>(),
+                    It.Is<string>(message => message.Contains("Dry run")),
+                    It.IsAny<IEnumerable<LogInfo>>()),
+                Times.Once);
+        }
+
+        [Test]
+        public async Task GivenDryRunEnabled_WhenGettingPersonalLogs_ThenTheRequestIsStillSent()
+        {
+            settings.IsDryRun = true;
+            string expectedLog =
+                "L123456789 2026-11-05: 12:58 RO: I have released version v1.2.2 of the `personal-data-logger` repository on GitHub.";
+            mockApiClient
+                .Setup(client => client.SendRequestAsync<GetPersonalLogsRequest, GetPersonalLogsResponse>(
+                    HttpMethod.Get,
+                    It.IsAny<GetPersonalLogsRequest>(),
+                    It.IsAny<NuciApiRequestAuthorisationInfo>(),
+                    "/PersonalLog"))
+                .ReturnsAsync(new GetPersonalLogsResponse
+                {
+                    Logs = [expectedLog]
+                });
+
+            IEnumerable<string> logs = await service.GetPersonalLogs("GitRelease", 128);
+
+            Assert.That(logs, Does.Contain(expectedLog));
+            mockApiClient.Verify(
+                client => client.SendRequestAsync<GetPersonalLogsRequest, GetPersonalLogsResponse>(
+                    HttpMethod.Get,
+                    It.IsAny<GetPersonalLogsRequest>(),
+                    It.IsAny<NuciApiRequestAuthorisationInfo>(),
+                    "/PersonalLog"),
+                Times.Once);
+        }
+
+        [Test]
         public void GivenARejectedResponse_WhenSendingPersonalLog_ThenTheFailureContextIsLogged()
         {
             NuciApiErrorResponse response = NuciApiErrorResponse.BadRequest;

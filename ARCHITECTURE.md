@@ -339,7 +339,7 @@ The Profi balance path records the HTTP method, response codes, total and enable
 
 ### Configuration
 
-Configuration is loaded from `appsettings.json` using Microsoft.Extensions.Configuration. All settings are stored as singletons in configuration POCOs (`PersonalLogManagerSettings`, `ImapSettings`, etc.) and injected into dependent components. The `GitHubSettings.IsConfigured` predicate controls whether the GitHub timed log is registered, in the same way as `ProfiBotServerSettings.IsConfigured` controls the Profi timed log. Sensitive values (API keys, passwords, the GitHub token) are not validated at startup; missing credentials result in runtime failures during the first API call or IMAP login.
+Configuration is loaded from `appsettings.json` using Microsoft.Extensions.Configuration. All settings are stored as singletons in configuration POCOs (`PersonalLogManagerSettings`, `ImapSettings`, etc.) and injected into dependent components. The `GitHubSettings.IsConfigured` predicate controls whether the GitHub timed log is registered, in the same way as `ProfiBotServerSettings.IsConfigured` controls the Profi timed log. `PersonalLogManagerSettings.IsDryRun` suppresses every Personal Log Manager write request: stored events are logged with their full payload instead of being sent. Read operations, such as the existing-log query, are unaffected and still reach the Personal Log Manager so that duplicate detection remains accurate. Sensitive values (API keys, passwords, the GitHub token) are not validated at startup; missing credentials result in runtime failures during the first API call or IMAP login.
 
 ### Concurrency and Resource Use
 

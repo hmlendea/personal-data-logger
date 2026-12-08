@@ -98,7 +98,8 @@ Configuration example:
     "baseUrl": "https://example.local",
     "apiKey": "<api-key>",
     "hmacSharedSecretKey": "<hmac-secret>",
-    "clientId": "<client-id>"
+    "clientId": "<client-id>",
+    "isDryRun": false
   },
   "imapSettings": {
     "server": "imap.example.local",
@@ -139,6 +140,8 @@ Configuration example:
 `profiBotServerSettings.scheduledHours` accepts one or more comma-separated times in `HH:mm` format. Each configured time runs once per day in the server's local time zone.
 
 `gitHubSettings.scheduledHours` accepts the same format. When `gitHubSettings.apiKey` is configured, the service retrieves every repository owned by the authenticated account, reads each repository's releases from the latest towards the oldest, and logs every release that is not already logged in the Personal Log Manager. Draft and unpublished releases are ignored.
+
+`personalLogManagerSettings.isDryRun` enables a dry run for testing. When it is `true`, no write request is sent to the Personal Log Manager: stored events are written to the console log with their full payload instead. Read requests, such as the existing-log query, are still sent so that duplicate detection keeps working. Set it back to `false` for normal operation.
 
 ## 🗂️ Project Structure
 

@@ -9,5 +9,7 @@ namespace PersonalDataLogger.Configuration
         public string HmacSharedSecretKey { get; set; }
 
         public string ClientId { get; set; }
+
+        public bool IsDryRun { get; set; }
     }
 }
